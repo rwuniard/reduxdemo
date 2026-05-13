@@ -43,7 +43,7 @@ export function SongDetail() {
 
       <div className="flex-1 overflow-y-auto px-8 py-6">
         <div className="flex items-center gap-4 mb-8">
-          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0">
+          <div className="w-16 h-16 rounded-xl bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0">
             <svg
               className="w-8 h-8 text-white"
               fill="currentColor"
