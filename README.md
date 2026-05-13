@@ -1,27 +1,128 @@
-# Welcome to React Router!
+# Redux Demo — React Router + Redux Toolkit
 
-A modern, production-ready template for building full-stack React applications using React Router.
+A demo project exploring how to integrate **Redux Toolkit** with **React Router v7** for scalable client-side state management.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Tech Stack
 
-## Features
+- [React Router v7](https://reactrouter.com/) — file-based routing with SSR support
+- [Redux Toolkit](https://redux-toolkit.js.org/) — modern Redux with `createSlice` and `configureStore`
+- [React Redux](https://react-redux.js.org/) — `useSelector` / `useDispatch` hooks
+- [TypeScript](https://www.typescriptlang.org/) — fully typed throughout
+- [Tailwind CSS v4](https://tailwindcss.com/) — utility-first styling
+- [Vite](https://vite.dev/) — fast dev server with HMR
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+---
+
+## Project Structure
+
+```
+app/
+├── root.tsx                        # App root — mounts Redux <Provider>
+├── routes.ts                       # Main route config (framework entry point)
+│
+├── store/
+│   ├── index.ts                    # configureStore — registers all reducers
+│   └── hooks.ts                    # Typed useAppSelector / useAppDispatch
+│
+├── features/
+│   ├── songs/
+│   │   ├── songsSlice.ts           # Redux slice: state, actions, reducer
+│   │   ├── SongList.tsx            # Sidebar — dispatches selectSong
+│   │   └── SongDetail.tsx          # Detail panel — reads selected song
+│   │
+│   └── movies/
+│       ├── moviesSlice.ts          # Redux slice: state, actions, reducer
+│       ├── MovieList.tsx           # Sidebar — dispatches selectMovie
+│       └── MovieDetail.tsx         # Detail panel — reads selected movie
+│
+└── routes/
+    ├── home.tsx                    # / — home page
+    ├── songs.tsx                   # /songs — composes SongList + SongDetail
+    ├── movies.tsx                  # /movies — composes MovieList + MovieDetail
+    └── movies.routes.ts            # Isolated route config for the movies feature
+```
+
+---
+
+## How Redux Is Wired Up
+
+### 1. Store (`app/store/index.ts`)
+
+All feature reducers are registered here using `configureStore`. Adding a new feature means adding one line:
+
+```ts
+export const store = configureStore({
+  reducer: {
+    songs: songsReducer,
+    movies: moviesReducer,
+  },
+});
+```
+
+### 2. Provider (`app/root.tsx`)
+
+The Redux `<Provider>` wraps the entire app at the root level, making the store available to every route and component:
+
+```tsx
+export default function App() {
+  return (
+    <Provider store={store}>
+      <Outlet />
+    </Provider>
+  );
+}
+```
+
+### 3. Typed Hooks (`app/store/hooks.ts`)
+
+Pre-typed wrappers around `useSelector` and `useDispatch` give full autocompletion and eliminate manual type annotations in components:
+
+```ts
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+export const useAppSelector = useSelector.withTypes<RootState>();
+```
+
+### 4. Feature Slices
+
+Each feature owns its own slice — state shape, actions, and reducer logic all in one file:
+
+```ts
+const songsSlice = createSlice({
+  name: "songs",
+  initialState,
+  reducers: {
+    selectSong(state, action: PayloadAction<number>) {
+      state.selectedId = action.payload;   // Immer handles immutability
+    },
+    clearSelection(state) {
+      state.selectedId = null;
+    },
+  },
+});
+```
+
+### 5. Route Config (`app/routes.ts`)
+
+The main route file stays thin — it imports and spreads feature route arrays:
+
+```ts
+export default [
+  index("routes/home.tsx"),
+  route("songs", "routes/songs.tsx"),
+  ...moviesRoutes,
+] satisfies RouteConfig;
+```
+
+Each feature can define its own `*.routes.ts` file and export its route array to keep things isolated.
+
+---
 
 ## Getting Started
 
 ### Installation
 
-Install the dependencies:
-
 ```bash
-npm install
+pnpm install
 ```
 
 ### Development
@@ -29,59 +130,43 @@ npm install
 Start the development server with HMR:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+The app will be available at `http://localhost:5173`.
 
-## Building for Production
-
-Create a production build:
+### Type Checking
 
 ```bash
-npm run build
+pnpm typecheck
 ```
 
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
+### Production Build
 
 ```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+pnpm build
+pnpm start
 ```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
 
 ---
 
-Built with ❤️ using React Router.
+## Pages
+
+| Route | Description |
+|---|---|
+| `/` | Home page |
+| `/songs` | Browse songs, select one to see its details |
+| `/movies` | Browse movies, select one to see its details |
+
+---
+
+## Adding a New Feature
+
+Follow this pattern to add a new feature (e.g. `/books`):
+
+1. **Create the slice** — `app/features/books/booksSlice.ts`
+2. **Create the components** — `BookList.tsx`, `BookDetail.tsx`
+3. **Create the page route** — `app/routes/books.tsx`
+4. **Create the route config** — `app/routes/books.routes.ts`
+5. **Register the reducer** — add `books: booksReducer` in `app/store/index.ts`
+6. **Spread the routes** — add `...booksRoutes` in `app/routes.ts`
